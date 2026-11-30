@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#090e17" />
+    <title>Remote Machines · Teleoperation</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main class="teleop-shell" aria-label="Remote Machines teleoperation console">
+      <div id="viewport"></div>
+
+      <section id="hud" class="hud" data-view="onboard" data-camera="mast" data-vehicle="excavator" aria-label="Teleoperation HUD">
+        <div id="hud-markers" class="hud-markers" aria-hidden="true">
+          <div id="ptz-reticle" class="ptz-reticle">
+            <span class="reticle-dot"></span>
+            <span id="ptz-angles" class="ptz-angles">PAN +00° · TILT -15°</span>
+          </div>
+          <div id="tooth-marker" class="tooth-marker" hidden>
+            <span class="tooth-bracket"></span>
+            <span id="tooth-marker-label" class="tooth-label">0.00 m</span>
+          </div>
+        </div>
+
+        <div class="hud-top">
+          <div class="hud-objective">
+            <p id="hud-link-label" class="eyebrow">R-01 TELEOP · MAST CAM · 1×</p>
+            <p id="job-summary" class="hud-summary">STOCKPILE 0.00 / 0.10 m³ · GRADE 0%</p>
+            <p id="machine-status" class="hud-alert" aria-live="polite" hidden></p>
+            <p id="mouse-lock-hint" class="hud-lock-hint">Click view to lock mouse PTZ · Tab cycle cameras</p>
+            <p id="vehicle-controls" class="hud-lock-hint" hidden>I / K Raise / lower bed</p>
+          </div>
+
+          <div class="hud-sidebar">
+            <div class="hud-buttons">
+              <button id="vehicle-button" class="hud-btn" type="button" aria-label="Switch to dump truck">
+                <kbd aria-hidden="true">Y</kbd><span id="vehicle-label">Excavator</span>
+              </button>
+              <button id="camera-button" class="hud-btn" type="button" aria-label="Switch onboard and chase view">
+                <kbd aria-hidden="true">C</kbd><span id="view-label">Onboard</span>
+              </button>
+              <button id="feed-button" class="hud-btn" type="button" aria-label="Cycle onboard camera pod">
+                <kbd aria-hidden="true">Tab</kbd><span id="feed-label">Mast</span>
+              </button>
+              <button id="zoom-button" class="hud-btn" type="button" aria-label="Toggle 2x optical zoom">
+                <kbd aria-hidden="true">Z</kbd><span id="zoom-label">1×</span>
+              </button>
+              <button id="pause-button" class="hud-btn" type="button" aria-label="Pause simulation">
+                <kbd aria-hidden="true">Esc</kbd><span>Pause</span>
+              </button>
+            </div>
+
+            <figure class="hud-radar" aria-label="Site clearance radar">
+              <figcaption class="radar-header">
+                <span class="eyebrow">Clearance</span>
+                <span id="radar-cam-tag" class="radar-cam-tag">MAST</span>
+              </figcaption>
+              <canvas id="site-radar" width="168" height="168"></canvas>
+              <div class="radar-legend" aria-hidden="true">
+                <span class="leg-trench">Cut</span>
+                <span class="leg-dump">Dump</span>
+                <span class="leg-obs">Hazard</span>
+              </div>
+            </figure>
+          </div>
+        </div>
+
+        <div class="hud-bottom">
+          <section class="hud-telemetry" aria-label="Vehicle and drive telemetry">
+            <div class="telem-group">
+              <div class="telem-metric telem-speed">
+                <span class="eyebrow">Travel</span>
+                <span><strong id="travel-speed">0.00</strong> <small>m/s</small></span>
+              </div>
+              <div class="telem-metric">
+                <span class="eyebrow">Control</span>
+                <strong id="drive-mode">Standard</strong>
+              </div>
+            </div>
+
+            <div class="telem-group">
+              <div class="telem-metric">
+                <span id="depth-label" class="eyebrow">Cutting edge</span>
+                <strong id="depth-value">0.00 m above</strong>
+              </div>
+              <div class="telem-metric">
+                <span class="eyebrow">Rocks</span>
+                <strong id="rocks-carried">0</strong>
+              </div>
+            </div>
+
+            <div class="telem-load">
+              <div class="load-caption">
+                <span id="load-label" class="eyebrow">Bucket</span>
+                <strong id="bucket-volume">0.00 / 0.25 m³</strong>
+              </div>
+              <div class="load-track" role="progressbar" aria-label="Bucket fill" aria-valuemin="0" aria-valuemax="100" id="bucket-progress">
+                <div id="bucket-fill-bar"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="hud-attitude" aria-label="Machine attitude and linkage">
+            <div class="attitude-top">
+              <div id="bearing-rose" class="bearing-rose" aria-hidden="true">
+                <span class="bearing-needle track-needle"></span>
+                <span class="bearing-needle house-needle"></span>
+                <span class="bearing-needle cam-needle"></span>
+              </div>
+              <div class="attitude-summary">
+                <span class="eyebrow">Attitude &amp; linkage</span>
+                <strong id="chassis-tilt">PITCH 0° · ROLL 0°</strong>
+              </div>
+            </div>
+            <dl class="attitude-grid">
+              <div><dt id="heading-label">Tracks</dt><dd id="track-heading">000°</dd></div>
+              <div><dt id="joint-label">Slew</dt><dd id="slew-angle">0°</dd></div>
+              <div><dt>Cam</dt><dd id="cam-bearing">000°</dd></div>
+              <div><dt id="boom-label">Boom</dt><dd id="boom-angle">+33°</dd></div>
+              <div><dt>Stick</dt><dd id="stick-angle">-103°</dd></div>
+              <div><dt>Bucket</dt><dd id="bucket-angle">-6°</dd></div>
+            </dl>
+          </section>
+        </div>
+      </section>
+
+      <div id="load-error" class="dialog-backdrop" role="alert" hidden>
+        <div class="dialog-panel">
+          <h2>3D view unavailable</h2>
+          <p>Try a browser with WebGL enabled.</p>
+        </div>
+      </div>
+    </main>
+
+    <div id="pause-overlay" class="dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+      <div class="dialog-panel">
+        <p class="eyebrow">Remote Station</p>
+        <h2 id="pause-title">Teleoperation paused</h2>
+        <p class="dialog-copy">Resume pointer-lock camera control or reset the yard.</p>
+
+        <div class="dialog-settings">
+          <label class="setting-row" for="mouse-sensitivity">
+            <span>Mouse sensitivity <strong id="sensitivity-value">1.00×</strong></span>
+            <input id="mouse-sensitivity" type="range" min="0.5" max="1.75" step="0.05" value="1" />
+          </label>
+          <label class="setting-toggle" for="invert-y">
+            <input id="invert-y" type="checkbox" />
+            <span>Invert mouse pitch</span>
+          </label>
+        </div>
+
+        <details class="controls-drawer">
+          <summary>Controls reference</summary>
+          <div class="controls-grid">
+            <div><span class="keys"><kbd>W</kbd><kbd>S</kbd></span><span>Drive forward / reverse</span></div>
+            <div><span class="keys"><kbd>A</kbd><kbd>D</kbd></span><span>Steer left / right</span></div>
+            <div><span class="keys"><kbd>Y</kbd></span><span>Switch excavator / dump truck</span></div>
+            <div><span class="keys"><kbd>Q</kbd><kbd>E</kbd></span><span>Excavator slew left / right</span></div>
+            <div><span class="keys"><kbd>Shift</kbd></span><span>Fine control</span></div>
+            <div><span class="keys"><kbd>J</kbd><kbd>L</kbd></span><span>Stick in / out</span></div>
+            <div><span class="keys"><kbd>I</kbd><kbd>K</kbd></span><span>Raise / lower boom or dump bed</span></div>
+            <div><span class="keys"><kbd>U</kbd><kbd>O</kbd></span><span>Bucket open / curl</span></div>
+            <div><span class="keys"><kbd>Tab</kbd> / <kbd>1</kbd>–<kbd>4</kbd></span><span>Cycle / select vehicle cameras</span></div>
+            <div><span class="keys"><kbd>C</kbd> / <kbd>V</kbd></span><span>Onboard ↔ Chase / Follow mode</span></div>
+            <div><span class="keys"><kbd>Z</kbd> / <kbd>R</kbd></span><span>2× optical zoom / Recenter cam</span></div>
+          </div>
+        </details>
+
+        <div class="dialog-actions">
+          <button id="resume-button" class="primary-button" type="button">Resume</button>
+          <button id="restart-button" type="button">Restart yard</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
